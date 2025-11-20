@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ESP32 Balancing Robot Control</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🤖 ESP32 Balancing Robot</h1>
+            <div class="connection-status" id="connectionStatus">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Disconnected</span>
+            </div>
+        </div>
+
+        <!-- Mode Selection -->
+        <div class="mode-section">
+            <div class="mode-toggle">
+                <button class="mode-btn active" id="normalModeBtn" onclick="setMode('normal')">
+                    Normal Mode
+                </button>
+                <button class="mode-btn" id="proModeBtn" onclick="setMode('pro')">
+                    PRO Mode
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Control Page -->
+        <div class="page active" id="controlPage">
+            <!-- Joystick Control -->
+            <div class="control-section">
+                <h2>Movement Control</h2>
+                <div class="joystick-container">
+                    <div class="joystick-labels">
+                        <div class="label-top">Forward</div>
+                        <div class="label-left">Left</div>
+                        <div class="label-right">Right</div>
+                        <div class="label-bottom">Backward</div>
+                    </div>
+                    <div class="joystick-wrapper">
+                        <div class="joystick" id="joystick">
+                            <div class="joystick-handle" id="joystickHandle"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="values-display">
+                    <div class="value-item">
+                        <span>Throttle:</span>
+                        <span id="throttleValue">50%</span>
+                    </div>
+                    <div class="value-item">
+                        <span>Steering:</span>
+                        <span id="steeringValue">50%</span>
+                    </div>
+                </div>
+                <div class="keyboard-hint">
+                    <p>⌨️ <strong>Keyboard Controls:</strong></p>
+                    <p>Arrow Keys / WASD - Move | Space - Servo Arm</p>
+                </div>
+                
+                <!-- Keyboard Throttle Adjustment -->
+                <div class="throttle-adjustment">
+                    <div class="slider-row">
+                        <label for="keyboardThrottle">
+                            ⌨️ Keyboard Throttle: <span id="keyboardThrottleValue">35%</span>
+                        </label>
+                        <input type="range" id="keyboardThrottle" min="10" max="100" value="35" 
+                               oninput="updateKeyboardThrottle(this.value)">
+                    </div>
+                    <div class="slider-row">
+                        <label for="keyboardSteering">
+                            ⌨️ Keyboard Steering: <span id="keyboardSteeringValue">100%</span>
+                        </label>
+                        <input type="range" id="keyboardSteering" min="10" max="100" value="100" 
+                               oninput="updateKeyboardSteering(this.value)">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="control-section">
+                <h2>Actions</h2>
+                <div class="button-grid">
+                    <button class="action-btn" id="servoBtn" 
+                            onmousedown="controlServo(true)" 
+                            onmouseup="controlServo(false)"
+                            ontouchstart="controlServo(true)" 
+                            ontouchend="controlServo(false)">
+                        <span class="btn-icon">🦾</span>
+                        <span>Servo Arm</span>
+                        <small>Hold to activate</small>
+                    </button>
+                    <button class="action-btn" onclick="testBuzzer()">
+                        <span class="btn-icon">🔊</span>
+                        <span>Buzzer</span>
+                        <small>Test sound</small>
+                    </button>
+                    <button class="action-btn" id="ledBtn" onclick="toggleLED()">
+                        <span class="btn-icon">💡</span>
+                        <span>LED</span>
+                        <small id="ledStatus">OFF</small>
+                    </button>
+                    <button class="action-btn settings-btn" onclick="showSettings()">
+                        <span class="btn-icon">⚙️</span>
+                        <span>Settings</span>
+                        <small>PID Tuning</small>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div class="page" id="settingsPage">
+            <div class="settings-header">
+                <button class="back-btn" onclick="showControl()">← Back to Control</button>
+                <h2>PID Settings</h2>
+            </div>
+
+            <div class="settings-section">
+                <div class="alert-box">
+                    <strong>⚠️ Warning:</strong> Adjust these values carefully. Incorrect settings may cause instability!
+                </div>
+
+                <!-- Calibration -->
+                <div class="setting-group">
+                    <h3>📐 Calibration</h3>
+                    <button class="calibrate-btn" onclick="calibrateAngle()">
+                        Calibrate Angle Offset
+                    </button>
+                    <p class="help-text">Hold robot upright and press to calibrate center of gravity</p>
+                </div>
+
+                <!-- Stability Control -->
+                <div class="setting-group">
+                    <h3>⚖️ Stability Control (PD)</h3>
+                    <div class="slider-control">
+                        <label for="kpSlider">
+                            Kp (Proportional): <span id="kpValue">1.00</span>
+                        </label>
+                        <input type="range" id="kpSlider" min="0" max="200" value="100" 
+                               oninput="updatePID('kp', this.value)">
+                        <small>Controls response to angle error (0.00 - 2.00×)</small>
+                    </div>
+                    <div class="slider-control">
+                        <label for="kdSlider">
+                            Kd (Derivative): <span id="kdValue">1.00</span>
+                        </label>
+                        <input type="range" id="kdSlider" min="0" max="200" value="100" 
+                               oninput="updatePID('kd', this.value)">
+                        <small>Dampens oscillations (0.00 - 2.00×)</small>
+                    </div>
+                </div>
+
+                <!-- Speed Control -->
+                <div class="setting-group">
+                    <h3>🏃 Speed Control (PI)</h3>
+                    <div class="slider-control">
+                        <label for="kpThrSlider">
+                            Kp Throttle: <span id="kpThrValue">1.00</span>
+                        </label>
+                        <input type="range" id="kpThrSlider" min="0" max="200" value="100" 
+                               oninput="updatePID('kp_thr', this.value)">
+                        <small>Speed response (0.00 - 2.00×)</small>
+                    </div>
+                    <div class="slider-control">
+                        <label for="kiThrSlider">
+                            Ki Throttle: <span id="kiThrValue">1.00</span>
+                        </label>
+                        <input type="range" id="kiThrSlider" min="0" max="200" value="100" 
+                               oninput="updatePID('ki_thr', this.value)">
+                        <small>Corrects drift (0.00 - 2.00×)</small>
+                    </div>
+                </div>
+
+                <!-- Reset Button -->
+                <button class="reset-btn" onclick="resetPIDDefaults()">
+                    Reset to Defaults
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>ESP32 WiFi Balancing Robot © 2025</p>
+            <p class="small">Based on B-Robot by JJROBOTS</p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

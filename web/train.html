@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Robot Q-Learning Trainer</title>
+    <link rel="stylesheet" href="train.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🤖 Q-Learning Training Interface</h1>
+            <div class="connection-status" id="connectionStatus">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Disconnected</span>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="showTab('monitor')">📊 Monitor</button>
+            <button class="tab-btn" onclick="showTab('training')">🎯 Training</button>
+            <button class="tab-btn" onclick="showTab('analytics')">📈 Analytics</button>
+            <button class="tab-btn" onclick="showTab('model')">🧠 Model</button>
+        </div>
+
+        <!-- Monitor Tab -->
+        <div class="tab-content active" id="monitorTab">
+            <!-- Real-time Sensor Data -->
+            <div class="section">
+                <h2>Real-time Sensor Data</h2>
+                <div class="sensor-grid">
+                    <div class="sensor-card">
+                        <div class="sensor-icon">📐</div>
+                        <div class="sensor-label">Angle</div>
+                        <div class="sensor-value" id="angle">0.0°</div>
+                        <div class="sensor-range">±90°</div>
+                    </div>
+                    <div class="sensor-card">
+                        <div class="sensor-icon">🔄</div>
+                        <div class="sensor-label">Angular Velocity</div>
+                        <div class="sensor-value" id="angularVel">0.0°/s</div>
+                        <div class="sensor-range">Gyro X</div>
+                    </div>
+                    <div class="sensor-card">
+                        <div class="sensor-icon">⚡</div>
+                        <div class="sensor-label">Target Angle</div>
+                        <div class="sensor-value" id="targetAngle">0.0°</div>
+                        <div class="sensor-range">Speed Control</div>
+                    </div>
+                    <div class="sensor-card">
+                        <div class="sensor-icon">🏃</div>
+                        <div class="sensor-label">Robot Speed</div>
+                        <div class="sensor-value" id="robotSpeed">0</div>
+                        <div class="sensor-range">Steps/sec</div>
+                    </div>
+                    <div class="sensor-card">
+                        <div class="sensor-icon">🎯</div>
+                        <div class="sensor-label">Control Output</div>
+                        <div class="sensor-value" id="controlOutput">0</div>
+                        <div class="sensor-range">±500</div>
+                    </div>
+                    <div class="sensor-card">
+                        <div class="sensor-icon">⏱️</div>
+                        <div class="sensor-label">Loop Time</div>
+                        <div class="sensor-value" id="loopTime">0ms</div>
+                        <div class="sensor-range">~10ms</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Charts -->
+            <div class="section">
+                <h2>Live Data Stream</h2>
+                <div class="chart-container">
+                    <canvas id="angleChart"></canvas>
+                </div>
+                <div class="chart-controls">
+                    <button class="btn-small" onclick="clearChart()">Clear</button>
+                    <button class="btn-small" onclick="togglePause()">
+                        <span id="pauseText">Pause</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Current State -->
+            <div class="section">
+                <h2>Current State Vector</h2>
+                <div class="state-display" id="stateVector">
+                    <div class="state-item">
+                        <span>Angle Bin:</span>
+                        <span class="state-value" id="stateBin0">0</span>
+                    </div>
+                    <div class="state-item">
+                        <span>Velocity Bin:</span>
+                        <span class="state-value" id="stateBin1">0</span>
+                    </div>
+                    <div class="state-item">
+                        <span>Target Bin:</span>
+                        <span class="state-value" id="stateBin2">0</span>
+                    </div>
+                    <div class="state-item">
+                        <span>Speed Bin:</span>
+                        <span class="state-value" id="stateBin3">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Training Tab -->
+        <div class="tab-content" id="trainingTab">
+            <div class="section">
+                <h2>Training Controls</h2>
+                
+                <!-- Training Status -->
+                <div class="training-status">
+                    <div class="status-item">
+                        <span>Training Mode:</span>
+                        <span class="status-badge" id="trainingMode">Manual</span>
+                    </div>
+                    <div class="status-item">
+                        <span>Episode:</span>
+                        <span class="status-badge" id="episodeCount">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span>Total Rewards:</span>
+                        <span class="status-badge" id="totalReward">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span>Balance Time:</span>
+                        <span class="status-badge" id="balanceTime">0s</span>
+                    </div>
+                </div>
+
+                <!-- Reward Buttons -->
+                <div class="reward-section">
+                    <h3>Manual Reward Assignment</h3>
+                    <p class="help-text">Click buttons when robot performs well or poorly</p>
+                    <div class="reward-buttons">
+                        <button class="reward-btn excellent" onclick="giveReward(10)">
+                            <span class="reward-icon">🌟</span>
+                            <span>Excellent</span>
+                            <span class="reward-value">+10</span>
+                        </button>
+                        <button class="reward-btn good" onclick="giveReward(5)">
+                            <span class="reward-icon">✅</span>
+                            <span>Good</span>
+                            <span class="reward-value">+5</span>
+                        </button>
+                        <button class="reward-btn neutral" onclick="giveReward(1)">
+                            <span class="reward-icon">➖</span>
+                            <span>Okay</span>
+                            <span class="reward-value">+1</span>
+                        </button>
+                        <button class="reward-btn bad" onclick="giveReward(-5)">
+                            <span class="reward-icon">⚠️</span>
+                            <span>Poor</span>
+                            <span class="reward-value">-5</span>
+                        </button>
+                        <button class="reward-btn terrible" onclick="giveReward(-10)">
+                            <span class="reward-icon">❌</span>
+                            <span>Terrible</span>
+                            <span class="reward-value">-10</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Auto Reward Settings -->
+                <div class="reward-section">
+                    <h3>Automatic Reward Function</h3>
+                    <div class="toggle-group">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="autoReward" onchange="toggleAutoReward()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span>Enable Auto Rewards</span>
+                    </div>
+                    
+                    <div class="reward-config" id="rewardConfig">
+                        <div class="config-item">
+                            <label>Angle Penalty Weight:</label>
+                            <input type="range" id="angleWeight" min="0" max="100" value="50" 
+                                   oninput="updateRewardConfig()">
+                            <span id="angleWeightVal">50</span>
+                        </div>
+                        <div class="config-item">
+                            <label>Velocity Penalty Weight:</label>
+                            <input type="range" id="velWeight" min="0" max="100" value="30" 
+                                   oninput="updateRewardConfig()">
+                            <span id="velWeightVal">30</span>
+                        </div>
+                        <div class="config-item">
+                            <label>Survival Reward:</label>
+                            <input type="range" id="survivalReward" min="0" max="10" value="1" 
+                                   oninput="updateRewardConfig()">
+                            <span id="survivalRewardVal">1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Training Mode -->
+                <div class="mode-section">
+                    <h3>Training Mode</h3>
+                    <div class="mode-buttons">
+                        <button class="mode-btn active" id="manualModeBtn" onclick="setTrainingMode('manual')">
+                            👤 Manual Training
+                        </button>
+                        <button class="mode-btn" id="autoModeBtn" onclick="setTrainingMode('auto')">
+                            🤖 Automatic Training
+                        </button>
+                    </div>
+                    <p class="mode-description" id="modeDescription">
+                        Manual mode: You control the robot and assign rewards based on performance
+                    </p>
+                </div>
+
+                <!-- Episode Controls -->
+                <div class="episode-controls">
+                    <button class="action-btn primary" onclick="startEpisode()">
+                        ▶️ Start Episode
+                    </button>
+                    <button class="action-btn danger" onclick="endEpisode()">
+                        ⏹️ End Episode
+                    </button>
+                    <button class="action-btn" onclick="resetRobot()">
+                        🔄 Reset Robot
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div class="tab-content" id="analyticsTab">
+            <div class="section">
+                <h2>Training Analytics</h2>
+                
+                <!-- Statistics -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Episodes</div>
+                        <div class="stat-value" id="totalEpisodes">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Avg Balance Time</div>
+                        <div class="stat-value" id="avgBalance">0s</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Best Performance</div>
+                        <div class="stat-value" id="bestPerformance">0s</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Success Rate</div>
+                        <div class="stat-value" id="successRate">0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Q-Table Size</div>
+                        <div class="stat-value" id="qTableSize">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Exploration Rate</div>
+                        <div class="stat-value" id="explorationRate">100%</div>
+                    </div>
+                </div>
+
+                <!-- Performance Chart -->
+                <div class="chart-container">
+                    <h3>Episode Performance</h3>
+                    <canvas id="performanceChart"></canvas>
+                </div>
+
+                <!-- Recent Episodes -->
+                <div class="section">
+                    <h3>Recent Episodes</h3>
+                    <div class="episode-list" id="episodeList">
+                        <div class="empty-state">No episodes recorded yet</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Model Tab -->
+        <div class="tab-content" id="modelTab">
+            <div class="section">
+                <h2>Q-Learning Model</h2>
+                
+                <!-- Hyperparameters -->
+                <div class="hyper-section">
+                    <h3>Hyperparameters</h3>
+                    <div class="hyper-grid">
+                        <div class="hyper-item">
+                            <label>Learning Rate (α):</label>
+                            <input type="number" id="learningRate" value="0.1" step="0.01" min="0" max="1">
+                            <small>How much new info overrides old (0-1)</small>
+                        </div>
+                        <div class="hyper-item">
+                            <label>Discount Factor (γ):</label>
+                            <input type="number" id="discountFactor" value="0.95" step="0.01" min="0" max="1">
+                            <small>Importance of future rewards (0-1)</small>
+                        </div>
+                        <div class="hyper-item">
+                            <label>Exploration Rate (ε):</label>
+                            <input type="number" id="epsilon" value="1.0" step="0.01" min="0" max="1">
+                            <small>Random action probability (0-1)</small>
+                        </div>
+                        <div class="hyper-item">
+                            <label>Epsilon Decay:</label>
+                            <input type="number" id="epsilonDecay" value="0.995" step="0.001" min="0.9" max="1">
+                            <small>Decay rate per episode</small>
+                        </div>
+                        <div class="hyper-item">
+                            <label>Min Epsilon:</label>
+                            <input type="number" id="minEpsilon" value="0.01" step="0.01" min="0" max="0.5">
+                            <small>Minimum exploration rate</small>
+                        </div>
+                    </div>
+                    <button class="action-btn" onclick="updateHyperparameters()">
+                        💾 Update Parameters
+                    </button>
+                </div>
+
+                <!-- State Space Configuration -->
+                <div class="state-config">
+                    <h3>State Space Configuration</h3>
+                    <p class="help-text">Define how continuous values are discretized into states</p>
+                    <div class="config-grid">
+                        <div class="config-item">
+                            <label>Angle Bins:</label>
+                            <input type="number" id="angleBins" value="10" min="5" max="20">
+                            <small>Range: -45° to +45°</small>
+                        </div>
+                        <div class="config-item">
+                            <label>Velocity Bins:</label>
+                            <input type="number" id="velocityBins" value="10" min="5" max="20">
+                            <small>Angular velocity bins</small>
+                        </div>
+                        <div class="config-item">
+                            <label>Target Angle Bins:</label>
+                            <input type="number" id="targetBins" value="5" min="3" max="10">
+                            <small>Speed control target</small>
+                        </div>
+                        <div class="config-item">
+                            <label>Speed Bins:</label>
+                            <input type="number" id="speedBins" value="5" min="3" max="10">
+                            <small>Robot speed bins</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Space -->
+                <div class="action-config">
+                    <h3>Action Space</h3>
+                    <p class="help-text">PID parameter adjustments the agent can make</p>
+                    <div class="action-list">
+                        <div class="action-item">0: Decrease Kp</div>
+                        <div class="action-item">1: Keep Kp Same</div>
+                        <div class="action-item">2: Increase Kp</div>
+                        <div class="action-item">3: Decrease Kd</div>
+                        <div class="action-item">4: Keep Kd Same</div>
+                        <div class="action-item">5: Increase Kd</div>
+                    </div>
+                </div>
+
+                <!-- Model Management -->
+                <div class="model-controls">
+                    <h3>Model Management</h3>
+                    <div class="button-row">
+                        <button class="action-btn" onclick="exportModel()">
+                            📥 Export Q-Table
+                        </button>
+                        <button class="action-btn" onclick="importModel()">
+                            📤 Import Q-Table
+                        </button>
+                        <button class="action-btn danger" onclick="resetModel()">
+                            🗑️ Reset Model
+                        </button>
+                    </div>
+                    <div class="model-info">
+                        <p>Q-Table will be saved as JSON file</p>
+                        <p id="modelSize">Current size: 0 states</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Q-Learning Reinforcement Learning Trainer</p>
+            <p class="small">Train your robot to balance perfectly!</p>
+        </div>
+    </div>
+
+    <!-- Chart.js for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="train.js"></script>
+</body>
+</html>
