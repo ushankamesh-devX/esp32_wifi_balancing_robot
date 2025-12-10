@@ -37,8 +37,8 @@ const char* PARAM_FADER5 = "fader5";
 const char* PARAM_FADER6 = "fader6";
 
 /* Wifi Crdentials */
-String sta_ssid = "host.kamesh";     // set Wifi network you want to connect to
-String sta_password = "12345678";        // set password for Wifi network
+String sta_ssid = "SLT-Fiber-2.4G";     // set Wifi network you want to connect to
+String sta_password = "NiYGyN7249";        // set password for Wifi network
 
 unsigned long previousMillis = 0;
 
