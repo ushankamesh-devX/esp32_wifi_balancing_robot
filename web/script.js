@@ -1,9 +1,15 @@
 // Configuration
 const CONFIG = {
-    robotIP:  '192.168.1.3', // AP Mode IP (robot's WiFi hotspot)
+    robotIP: loadRobotIP(), // Load from localStorage or use default
     updateInterval: 100, // ms between updates
     joystickDeadzone: 0.1 // Deadzone for joystick (10%)
 };
+
+// Load robot IP from localStorage or return default
+function loadRobotIP() {
+    const savedIP = localStorage.getItem('robotIP');
+    return savedIP || '192.168.1.3'; // Default AP Mode IP
+}
 
 // State
 let state = {
@@ -25,6 +31,9 @@ let state = {
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
+    // Load and display saved IP
+    document.getElementById('robotIPInput').value = CONFIG.robotIP;
+    
     initJoystick();
     initKeyboardControl();
     startSendingCommands();
@@ -485,12 +494,78 @@ function updateKeyboardSteering(value) {
 }
 
 // ============================================
+// IP Configuration
+// ============================================
+function saveRobotIP() {
+    const input = document.getElementById('robotIPInput');
+    const newIP = input.value.trim();
+    
+    // Basic IP validation
+    const ipPattern = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+    if (!ipPattern.test(newIP)) {
+        alert('Please enter a valid IP address (e.g., 192.168.1.3)');
+        return;
+    }
+    
+    // Save to localStorage and update config
+    localStorage.setItem('robotIP', newIP);
+    CONFIG.robotIP = newIP;
+    
+    // Visual feedback
+    const saveBtn = event.target;
+    const originalText = saveBtn.textContent;
+    saveBtn.textContent = '✓ Saved!';
+    saveBtn.style.backgroundColor = '#4CAF50';
+    
+    setTimeout(() => {
+        saveBtn.textContent = originalText;
+        saveBtn.style.backgroundColor = '';
+    }, 2000);
+    
+    // Check connection with new IP
+    checkConnection();
+}
+
+function refreshConnection() {
+    const btn = event.target;
+    const originalText = btn.textContent;
+    
+    // Visual feedback - show spinning
+    btn.textContent = '🔄 Checking...';
+    btn.disabled = true;
+    btn.style.opacity = '0.7';
+    
+    // Force immediate connection check
+    fetch(`http://${CONFIG.robotIP}/`, { method: 'GET', timeout: 2000 })
+        .then(() => {
+            updateConnectionStatus(true);
+            btn.textContent = '✓ Connected';
+            btn.style.backgroundColor = '#4CAF50';
+        })
+        .catch(() => {
+            updateConnectionStatus(false);
+            btn.textContent = '✗ Failed';
+            btn.style.backgroundColor = '#f44336';
+        })
+        .finally(() => {
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.disabled = false;
+                btn.style.opacity = '';
+                btn.style.backgroundColor = '';
+            }, 2000);
+        });
+}
+
+// ============================================
 // Utility Functions
 // ============================================
 function setRobotIP() {
     const newIP = prompt('Enter robot IP address:', CONFIG.robotIP);
     if (newIP) {
         CONFIG.robotIP = newIP;
+        localStorage.setItem('robotIP', newIP);
+        document.getElementById('robotIPInput').value = newIP;
         checkConnection();
     }
 }

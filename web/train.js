@@ -1,6 +1,6 @@
 // Configuration
 const CONFIG = {
-    robotIP: '192.168.4.1',
+    robotIP: '10.154.220.61',
     updateInterval: 100, // ms
     chartMaxPoints: 100,
     sensorUpdateInterval: 50
